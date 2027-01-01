@@ -65,8 +65,12 @@ grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|ARCH_PACKAGES|PROFILE)=' .config || tru
 echo "已选中软件包数量：$(grep -c '^CONFIG_PACKAGE_.*=y$' .config || true)"
 echo "--------- 已选中的自定义包 ---------"
 grep -E '^CONFIG_PACKAGE_(luci-app-turboacc|nikki|luci-app-nikki|mihomo)' .config || true
-echo "--------- nikki i18n 可用符号 ---------"
-grep -E '^config PACKAGE_luci-i18n-nikki' tmp/.config-package.in 2>/dev/null || true
+echo "--------- i18n 诊断 ---------"
+grep -n 'LUCI_LANGUAGES' feeds/luci/luci.mk 2>/dev/null || true
+echo "luci-base po: $(ls -d feeds/luci/modules/luci-base/po/* 2>/dev/null | tr '\n' ' ')"
+echo "nikki po: $(ls -d feeds/nikki/luci-app-nikki/po/* 2>/dev/null | tr '\n' ' ')"
+echo "Kconfig luci-i18n 符号数: $(grep -c '^config PACKAGE_luci-i18n-' tmp/.config-package.in 2>/dev/null || true)"
+echo "Kconfig luci 符号数: $(grep -c '^config PACKAGE_luci-' tmp/.config-package.in 2>/dev/null || true)"
 
 if [ "${fail}" -ne 0 ]; then
 	echo "::error::${ID}: 配置校验失败，请检查 configs/ 下的配置片段与 feeds 是否完整"
