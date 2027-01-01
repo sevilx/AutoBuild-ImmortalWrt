@@ -14,4 +14,10 @@ EOF
 # 开启 opkg 镜像自动择优（可用 rm /etc/opkg-mirror.auto 关闭）
 touch /etc/opkg-mirror.auto
 
+# 清理 distfeeds.list 里构建时自动生成的 nikki 条目：vsean 快照树永不
+# 托管 nikki 子 feed，真正 nikki 源是 customfeeds 里的 pages.dev（带签名
+# 公钥），留着只会让每次 apk update 多一条 unavailable 警告
+[ -f /etc/apk/repositories.d/distfeeds.list ] && \
+	sed -i '/\/nikki\/packages.adb/d' /etc/apk/repositories.d/distfeeds.list
+
 exit 0
