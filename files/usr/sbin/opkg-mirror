@@ -96,6 +96,7 @@ current_mirror() {
 		[ -n "${_line}" ] || continue
 		case "${_line}" in
 			*downloads.immortalwrt.org*) _name="official" ;;
+			*mirrors.vsean.net/openwrt*) _name="official-vsean" ;;
 			*mirrors.ustc.edu.cn/immortalwrt*) _name="ustc" ;;
 			*mirrors.nju.edu.cn/immortalwrt*) _name="nju" ;;
 			*mirrors.zju.edu.cn/immortalwrt*) _name="zju" ;;
@@ -194,6 +195,16 @@ if [ "${ACTION}" = "auto" ]; then
 	fi
 
 	log "开始测速选择镜像（每个镜像最多探测 8 秒）..."
+	# 分支快照构建（如 25.12-SNAPSHOT）：USTC/NJU/ZJU 只镜像正式版本，
+	# 不收录快照源；此时主源已是上游官方国内 CDN（vsean，由上游
+	# default-settings 包在首启时写入），无需也不能切换
+	case "${RELS}" in
+		*-SNAPSHOT*|*/snapshots/*)
+			log "当前固件为分支快照构建：镜像站不收录快照源，主源保持上游官方 CDN 不变"
+			log "（vsean 即上游官方国内加速源，apk update 可直接使用，无需处理）"
+			exit 0
+			;;
+	esac
 	BEST=""
 	BEST_SPEED=0
 	for m in ${MIRROR_ORDER}; do
