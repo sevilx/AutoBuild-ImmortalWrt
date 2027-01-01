@@ -4,7 +4,7 @@
 
 基于 GitHub Actions 的 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) 编译项目，上游固定为 `immortalwrt/immortalwrt`。
 
-为 x86_64 / x86 / ARM64 / ARMv7 出可直接刷的镜像，并预置国内网络环境：国内 opkg 源、BBR、HW NAT、FullCone NAT，以及 **nikki**（mihomo）透明代理。
+为 x86_64 / x86 / ARM64 / ARMv7 出可直接刷的镜像，并预置国内网络环境：国内软件源（opkg / apk 自动适配）、BBR、HW NAT、FullCone NAT，以及 **nikki**（mihomo）透明代理。
 
 > 仅用于个人学习与自用，刷机风险请自行评估。
 
@@ -132,7 +132,7 @@ sysupgrade -v fw.img.gz
 
 ### 几个容易踩的点
 
-- **保留的是配置，不是软件包**。本项目该有的（nikki、Turbo ACC、LuCI 应用）都编译进镜像了，不用重装；但你自己后装过的 opkg 包需要重新装
+- **保留的是配置，不是软件包**。本项目该有的（nikki、Turbo ACC、LuCI 应用）都编译进镜像了，不用重装；但你自己后装的软件包（24.10 用 `opkg install`、25.12 用 `apk add`）需要重新装
 - **opkg 镜像选择也能活过升级**：`/etc/opkg/distfeeds.conf`、`/etc/opkg-mirror.state` 及 apk 对应文件已加入 `files/lib/upgrade/keep.d/99-opkg-mirror`
 - **x86 是整盘重写**。如果新镜像分区布局和旧的变了，会提示 `Partition layout has changed. Full image will be written.`——配置照样会从 boot 分区还原，但**额外分区**（独立的 `/mnt/data`、双系统的 Windows…）会被抹掉。依赖自定义布局的话，先看 `configs/x86_64.config` 里的 `CONFIG_TARGET_ROOTFS_PARTSIZE`（当前 1 GB）
 - **回滚**就是拿上一个 Release 的镜像再 `sysupgrade` 一次，所以留一份上个好用的 `.img.gz`
@@ -142,7 +142,7 @@ sysupgrade -v fw.img.gz
 
 ## 四项需求的实现方式
 
-### 1. 更换 / 加速国内软件源（opkg）
+### 1. 更换 / 加速国内软件源（opkg / apk）
 
 `/usr/sbin/opkg-mirror` + 首次 WAN 上线时触发一次的 hotplug（`/etc/hotplug.d/iface/99-opkg-mirror`）。
 
@@ -156,7 +156,7 @@ opkg-mirror status       # 查看当前源
 ```
 
 - 只替换主机前缀，路径结构与官方完全一致，不影响版本对应关系
-- 自动模式会真实下载一小段 `Packages.gz` 测速；全不可达时保持原配置不动
+- 自动模式会真实下载一小段索引文件（opkg 为 `Packages.gz`，apk 为 `packages.adb`）测速；全不可达时保持原配置不动
 - 原文件备份为 `*.orig`；`rm /etc/opkg-mirror.auto` 可关闭自动择优
 - 同时兼容 apk（`/etc/apk/repositories.d/*.list`，25.12+）
 
@@ -193,7 +193,7 @@ uci commit turboacc
 src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main
 ```
 
-`configs/common.config` 默认选中 `nikki`、`luci-app-nikki`、`luci-i18n-nikki-zh-cn`、`mihomo-meta`。烧好后进 `服务 → Nikki` 导入订阅即可；nikki 需要 OpenWrt ≥ 24.10、内核 ≥ 5.13、firewall4，本项目的目标全部满足。
+`configs/<分支>/common.config` 默认选中 `nikki`、`luci-app-nikki`、`luci-i18n-nikki-zh-cn`、`mihomo-meta`。烧好后进 `服务 → Nikki` 导入订阅即可；nikki 需要 OpenWrt ≥ 24.10、内核 ≥ 5.13、firewall4，本项目的目标全部满足。
 
 ---
 
@@ -201,14 +201,14 @@ src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main
 
 | 想改什么 | 改哪里 |
 | --- | --- |
-| 增删软件包 / 换主题 / 语言 | `configs/common.config` |
+| 增删软件包 / 换主题 / 语言 | `configs/<分支>/common.config`（注意改的是你实际编译的那个分支目录） |
 | 分区大小、网卡与存储驱动 | `configs/<目标>.config` |
 | 增加新目标 | 新建 `configs/xxx.config`，并在 `.github/targets.json` 加一条 |
 | 追加 feed / 打补丁 / 改默认值 | `scripts/diy.sh`（在 `feeds update` 之前执行） |
 | 预置文件（uci-defaults、脚本、证书） | `files/`（整体覆盖到镜像根目录） |
 | 换上游仓库 / 分支 | workflow 里的 `SRC_REPO` 与 `branch` 输入 |
 
-`configs/*.config` 是**片段**，不需要完整 `.config`：编译时 `cat common.config + <目标>.config > .config` 再 `make defconfig`，依赖由 Kconfig 自动补齐。写错的选项会被静默丢弃，所以 `scripts/check-config.sh` 会在编译前强校验目标平台与关键包。
+`configs/*.config` 是**片段**，不需要完整 `.config`：编译时 `cat configs/<分支>/common.config + <目标>.config > .config` 再 `make defconfig`，依赖由 Kconfig 自动补齐。写错的选项会被静默丢弃，所以 `scripts/check-config.sh` 会在编译前按分支强校验目标平台与关键包。
 
 本地编译（Linux / WSL2）：
 
@@ -241,8 +241,11 @@ bash scripts/build-local.sh x86_64 openwrt-24.10 8
 │   ├── plan.py                   # 根据输入生成 matrix
 │   └── workflows/build.yml       # 手动编译 + 发布流水线
 ├── configs/
-│   ├── common.config             # 通用片段：语言包、nikki、Turbo ACC、常用工具
-│   ├── x86_64.config
+│   ├── openwrt-24.10/
+│   │   └── common.config         # 24.10 通用片段（opkg + luci-app-opkg）
+│   ├── openwrt-25.12/
+│   │   └── common.config         # 25.12 通用片段（apk + luci-app-package-manager）
+│   ├── x86_64.config             # 以下目标片段两个分支共用
 │   ├── x86_32.config
 │   ├── armsr_armv8.config
 │   └── armsr_armv7.config

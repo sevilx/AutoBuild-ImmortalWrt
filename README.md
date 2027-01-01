@@ -4,7 +4,7 @@
 
 GitHub Actions firmware builder for [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) (upstream pinned to `immortalwrt/immortalwrt`).
 
-Ready-to-use images for x86_64 / x86 / ARM64 / ARMv7, with a China-friendly setup baked in: domestic opkg mirrors, BBR, HW NAT, FullCone NAT and the **nikki** (mihomo) transparent proxy.
+Ready-to-use images for x86_64 / x86 / ARM64 / ARMv7, with a China-friendly setup baked in: domestic package mirrors (opkg/apk auto-detected), BBR, HW NAT, FullCone NAT and the **nikki** (mihomo) transparent proxy.
 
 > For personal use. Flashing firmware is always your own risk.
 
@@ -14,7 +14,7 @@ Ready-to-use images for x86_64 / x86 / ARM64 / ARMv7, with a China-friendly setu
 
 | Feature | What it does |
 | --- | --- |
-| **China opkg mirror** | Ships `/usr/sbin/opkg-mirror`. On first boot it benchmarks USTC / NJU / ZJU and rewrites the feed prefix. Works with both `opkg` (24.10) and `apk` (25.12+) |
+| **China package mirror** | Ships `/usr/sbin/opkg-mirror`. On first boot it benchmarks USTC / NJU / ZJU and rewrites the feed prefix. Works with both `opkg` (24.10) and `apk` (25.12+) |
 | **Turbo ACC menu** | Bundled `luci-app-turboacc`: `Network -> Turbo ACC` toggles BBR, software flow offloading, hardware flow offloading (HW NAT) and FullCone NAT. All enabled by default |
 | **Multi-arch** | `x86_64`, `x86_32`, `armsr_armv8`, `armsr_armv7` built in parallel by one matrix |
 | **nikki built in** | [`nikkinikki-org/OpenWrt-nikki`](https://github.com/nikkinikki-org/OpenWrt-nikki) (mihomo core) + Simplified Chinese i18n, selected by default |
@@ -132,7 +132,7 @@ Useful flags:
 
 ### Things worth knowing
 
-- **Packages are not preserved**, only configuration. Everything this project ships (nikki, Turbo ACC, LuCI apps) is compiled into the image, so there is nothing to reinstall. Anything you added later with `opkg install` has to be reinstalled.
+- **Packages are not preserved**, only configuration. Everything this project ships (nikki, Turbo ACC, LuCI apps) is compiled into the image, so there is nothing to reinstall. Anything you added later (`opkg install` on 24.10, `apk add` on 25.12) has to be reinstalled.
 - **The opkg mirror choice survives** the upgrade: `/etc/opkg/distfeeds.conf`, `/etc/opkg-mirror.state` and the apk equivalents are listed in `files/lib/upgrade/keep.d/99-opkg-mirror`.
 - **x86 rewrites the whole disk.** If the partition layout of the new image differs from the old one, sysupgrade prints `Partition layout has changed. Full image will be written.` - config is still restored from the boot partition, but any extra partition (a separate `/mnt/data`, a dual-boot Windows, ...) is gone. Check `CONFIG_TARGET_ROOTFS_PARTSIZE` in `configs/x86_64.config` (currently 1 GB) if you rely on a custom layout.
 - **Rolling back** is the same command with the previous release's image - keep the last good `.img.gz` around.
@@ -142,7 +142,7 @@ Useful flags:
 
 ## How the four requirements are implemented
 
-### 1. China opkg mirror
+### 1. China package mirror (opkg / apk)
 
 `/usr/sbin/opkg-mirror` plus a one-shot hotplug hook (`/etc/hotplug.d/iface/99-opkg-mirror`) that runs on the first WAN-up.
 
@@ -156,7 +156,7 @@ opkg-mirror status       # show current mirror
 ```
 
 - Only the host prefix is swapped, the path layout is identical, so version/repo consistency is untouched
-- Auto mode really downloads a slice of `Packages.gz` and measures throughput; if nothing is reachable it leaves the config alone
+- Auto mode really downloads a slice of the feed index (`Packages.gz` for opkg, `packages.adb` for apk) and measures throughput; if nothing is reachable it leaves the config alone
 - The original file is kept as `*.orig`, and auto-pick can be disabled with `rm /etc/opkg-mirror.auto`
 - apk (`/etc/apk/repositories.d/*.list`, 25.12+) is handled too
 
@@ -193,7 +193,7 @@ See *Supported targets*. Each target is an independent matrix entry with its own
 src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main
 ```
 
-`configs/common.config` selects `nikki`, `luci-app-nikki`, `luci-i18n-nikki-zh-cn` and `mihomo-meta`. After flashing, open *Services -> Nikki* and import your subscription. nikki needs OpenWrt >= 24.10, kernel >= 5.13 and firewall4 - all our targets qualify.
+`configs/<branch>/common.config` selects `nikki`, `luci-app-nikki`, `luci-i18n-nikki-zh-cn` and `mihomo-meta`. After flashing, open *Services -> Nikki* and import your subscription. nikki needs OpenWrt >= 24.10, kernel >= 5.13 and firewall4 - all our targets qualify.
 
 ---
 
@@ -201,14 +201,14 @@ src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main
 
 | Goal | Where |
 | --- | --- |
-| Add/remove packages, theme, language | `configs/common.config` |
+| Add/remove packages, theme, language | `configs/<branch>/common.config` (edit the directory of the branch you actually build) |
 | Rootfs size, NIC/storage drivers | `configs/<target>.config` |
 | Add a target | new `configs/xxx.config` + an entry in `.github/targets.json` |
 | Extra feeds / patches / defaults | `scripts/diy.sh` (runs before `feeds update`) |
 | Ship files into the image (uci-defaults, scripts, certs) | `files/` (copied over the rootfs) |
 | Different upstream repo/branch | `SRC_REPO` env and the `branch` input |
 
-`configs/*.config` are **fragments**, not full `.config` files: the workflow concatenates `common.config` + target fragment and runs `make defconfig`, letting Kconfig resolve dependencies. Unknown symbols are dropped silently, which is why `scripts/check-config.sh` hard-fails when the target or a key package is missing.
+`configs/*.config` are **fragments**, not full `.config` files: the workflow concatenates `configs/<branch>/common.config` + target fragment and runs `make defconfig`, letting Kconfig resolve dependencies. Unknown symbols are dropped silently, which is why `scripts/check-config.sh` hard-fails per branch when the target or a key package is missing.
 
 Local build (Linux / WSL2):
 
@@ -241,8 +241,11 @@ bash scripts/build-local.sh x86_64 openwrt-24.10 8
 │   ├── plan.py                   # turns inputs into a build matrix
 │   └── workflows/build.yml       # manual build + release pipeline
 ├── configs/
-│   ├── common.config             # shared: i18n, nikki, Turbo ACC, tools
-│   ├── x86_64.config
+│   ├── openwrt-24.10/
+│   │   └── common.config         # 24.10 shared fragment (opkg + luci-app-opkg)
+│   ├── openwrt-25.12/
+│   │   └── common.config         # 25.12 shared fragment (apk + luci-app-package-manager)
+│   ├── x86_64.config             # target fragments below are shared by both branches
 │   ├── x86_32.config
 │   ├── armsr_armv8.config
 │   └── armsr_armv7.config
