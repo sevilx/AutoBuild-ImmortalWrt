@@ -44,7 +44,7 @@ Actions -> **Build ImmortalWrt** -> **Run workflow**:
 
 | Input | Meaning |
 | --- | --- |
-| `branch` | Upstream branch: `openwrt-24.10` (default, opkg), `openwrt-25.12` (apk), `master` |
+| `branch` | Upstream branch: `openwrt-24.10` (default, opkg), `openwrt-25.12` (apk). Each branch has its own `configs/<branch>/common.config`; `master` is intentionally not offered (unvalidated) |
 | `targets` | Comma separated, e.g. `x86_64,armsr_armv8`. Empty or `all` builds everything |
 | `release` | Create a GitHub Release when the build succeeds (default on) |
 | `dry_run` | Only assemble + validate `.config` (~10 min, no compile). Use it to check a config change cheaply |

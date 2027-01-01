@@ -18,9 +18,10 @@ on:
         default: 'openwrt-24.10'
         options:
           - openwrt-24.10
-          # NOTE: 'master' / 'openwrt-25.12' removed on purpose.
-          # configs/*.config and opkg logic are written for openwrt-24.10 only;
-          # master (apk-based) fails config validation.
+          - openwrt-25.12
+          # NOTE: 'master' removed on purpose.
+          # Each branch has its own configs/<branch>/common.config
+          # (24.10 = opkg, 25.12 = apk + luci-app-package-manager).
           # Re-add an option only after validating it with dry_run=true first.
       targets:
         description: 'Targets, comma separated (e.g. x86_64,armsr_armv8) or "all"'
@@ -149,9 +150,9 @@ jobs:
       - name: Generate .config
         run: |
           cd openwrt
-          cat ../configs/common.config "../configs/${{ matrix.config }}" > .config
+          cat "../configs/${{ needs.prepare.outputs.branch }}/common.config" "../configs/${{ matrix.config }}" > .config
           make defconfig
-          bash ../scripts/check-config.sh "${{ matrix.board }}" "${{ matrix.subtarget }}" "${{ matrix.id }}"
+          bash ../scripts/check-config.sh "${{ matrix.board }}" "${{ matrix.subtarget }}" "${{ matrix.id }}" "${{ needs.prepare.outputs.branch }}"
 
       # ------------------------------------------------------- dry_run stops here
       - name: Download sources

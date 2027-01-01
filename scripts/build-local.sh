@@ -43,8 +43,8 @@ echo ">>> 更新 feeds"
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
-echo ">>> 生成 .config（${TARGET}）"
-cat "${REPO_DIR}/configs/common.config" "${CONFIG_FILE}" > .config
+echo ">>> 生成 .config（${TARGET} @ ${BRANCH}）"
+cat "${REPO_DIR}/configs/${BRANCH}/common.config" "${CONFIG_FILE}" > .config
 make defconfig
 
 read -r BOARD SUBTARGET <<EOF
@@ -56,7 +56,7 @@ print(item["board"], item["subtarget"])
 ' "${REPO_DIR}/.github/targets.json" "${TARGET}")
 EOF
 
-bash "${REPO_DIR}/scripts/check-config.sh" "${BOARD}" "${SUBTARGET}" "${TARGET}"
+bash "${REPO_DIR}/scripts/check-config.sh" "${BOARD}" "${SUBTARGET}" "${TARGET}" "${BRANCH}"
 
 echo ">>> 下载依赖源码"
 make download -j"${JOBS}" || make download -j1 V=s

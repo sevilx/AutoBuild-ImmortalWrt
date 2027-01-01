@@ -1,13 +1,14 @@
 #!/bin/bash
 # ============================================================================
 #  编译前校验 .config：目标是否正确、关键软件包是否真的被选中
-#  用法：bash scripts/check-config.sh <board> <subtarget> <id>
+#  用法：bash scripts/check-config.sh <board> <subtarget> <id> [branch]
 # ============================================================================
 set -uo pipefail
 
 BOARD="${1:-}"
 SUBTARGET="${2:-}"
 ID="${3:-target}"
+BRANCH="${4:-openwrt-24.10}"
 
 if [ ! -f .config ]; then
 	echo "::error::当前目录下没有 .config"
@@ -27,7 +28,7 @@ expect() {
 expect "CONFIG_TARGET_BOARD=\"${BOARD}\""
 expect "CONFIG_TARGET_SUBTARGET=\"${SUBTARGET}\""
 
-# ---- 关键软件包 ----
+# ---- 关键软件包（按分支）----
 REQUIRED_PKGS="
 luci
 luci-ssl-openssl
@@ -39,6 +40,18 @@ luci-app-nikki
 luci-i18n-nikki-zh-cn
 mihomo-meta
 "
+case "${BRANCH}" in
+	openwrt-24.10)
+		REQUIRED_PKGS="${REQUIRED_PKGS}luci-app-opkg
+luci-i18n-opkg-zh-cn
+"
+		;;
+	openwrt-25.12)
+		REQUIRED_PKGS="${REQUIRED_PKGS}luci-app-package-manager
+luci-i18n-package-manager-zh-cn
+"
+		;;
+esac
 for pkg in ${REQUIRED_PKGS}; do
 	expect "CONFIG_PACKAGE_${pkg}=y"
 done

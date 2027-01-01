@@ -44,7 +44,7 @@ Actions → **Build ImmortalWrt** → **Run workflow**：
 
 | 输入项 | 说明 |
 | --- | --- |
-| `branch` | 上游分支：`openwrt-24.10`（默认，opkg）、`openwrt-25.12`（apk）、`master` |
+| `branch` | 上游分支：`openwrt-24.10`（默认，opkg）、`openwrt-25.12`（apk）。每个分支有独立的 `configs/<branch>/common.config`；`master` 有意不提供（未适配） |
 | `targets` | 逗号分隔，例如 `x86_64,armsr_armv8`；留空或 `all` 表示全部 |
 | `release` | 编译成功后是否创建 Release（默认开） |
 | `dry_run` | 只生成并校验 `.config`（约 10 分钟，不下载不编译），改配置后先用它验证 |
