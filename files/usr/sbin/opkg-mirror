@@ -42,10 +42,18 @@ mirror_base() {
 }
 
 # 所有需要改写的源文件（opkg 与 apk 都覆盖）
+# 注意顺序：主源文件（distrepos/distfeeds）在前，第三方源（customfeeds、
+# nikki 等）在后 —— status 与镜像判断都依赖这个顺序
 feed_files() {
 	[ -f /etc/opkg/distfeeds.conf ] && echo /etc/opkg/distfeeds.conf
 	[ -f /etc/apk/repositories ] && echo /etc/apk/repositories
+	for f in /etc/apk/repositories.d/distrepos*.list /etc/apk/repositories.d/distfeeds*.list; do
+		[ -f "$f" ] && echo "$f"
+	done
 	for f in /etc/apk/repositories.d/*.list; do
+		case "${f}" in
+			*/distrepos*.list|*/distfeeds*.list) continue ;;
+		esac
 		[ -f "$f" ] && echo "$f"
 	done
 	return 0
@@ -153,9 +161,26 @@ fi
 if [ "${ACTION}" = "status" ]; then
 	cur=$(current_mirror)
 	echo "当前软件源：${cur%%|*}"
-	echo "示例地址：  ${cur#*|}"
+	echo "主源地址：  ${cur#*|}"
+	# 第三方源（nikki 等）不会被改写为国内镜像（镜像站不收录），保持官方地址属正常现象
+	extra=""
+	for f in $(feed_files); do
+		case "${f}" in
+			*/distrepos*.list|*/distfeeds*.list|/etc/apk/repositories|/etc/opkg/distfeeds.conf)
+				continue ;;
+		esac
+		_l=$(awk '/^[^#]/ && /https?:\/\//{print $NF}' "${f}" 2>/dev/null)
+		[ -n "${_l}" ] || continue
+		extra="${extra} ${_l}"
+	done
+	if [ -n "${extra}" ]; then
+		echo "第三方源（保持原样，不参与镜像切换）："
+		printf '%s\n' ${extra} | sort -u | sed 's/^/  - /'
+	fi
 	if [ -f "${STATE_FILE}" ]; then
 		echo "切换记录：  $(tr '\n' ' ' < "${STATE_FILE}")"
+	else
+		echo "切换记录：  无（自动切换尚未成功执行，可运行 opkg-mirror auto）"
 	fi
 	exit 0
 fi
