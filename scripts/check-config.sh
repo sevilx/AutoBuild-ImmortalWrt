@@ -36,7 +36,6 @@ kmod-tcp-bbr
 kmod-nft-fullcone
 nikki
 luci-app-nikki
-luci-i18n-nikki-zh-cn
 mihomo-meta
 "
 for pkg in ${REQUIRED_PKGS}; do
@@ -66,6 +65,8 @@ grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|ARCH_PACKAGES|PROFILE)=' .config || tru
 echo "已选中软件包数量：$(grep -c '^CONFIG_PACKAGE_.*=y$' .config || true)"
 echo "--------- 已选中的自定义包 ---------"
 grep -E '^CONFIG_PACKAGE_(luci-app-turboacc|nikki|luci-app-nikki|mihomo)' .config || true
+echo "--------- nikki i18n 可用符号 ---------"
+grep -E '^config PACKAGE_luci-i18n-nikki' tmp/.config-package.in 2>/dev/null || true
 
 if [ "${fail}" -ne 0 ]; then
 	echo "::error::${ID}: 配置校验失败，请检查 configs/ 下的配置片段与 feeds 是否完整"
