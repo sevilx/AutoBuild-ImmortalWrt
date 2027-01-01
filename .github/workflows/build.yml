@@ -18,8 +18,10 @@ on:
         default: 'openwrt-24.10'
         options:
           - openwrt-24.10
-          - openwrt-25.12
-          - master
+          # NOTE: 'master' / 'openwrt-25.12' removed on purpose.
+          # configs/*.config and opkg logic are written for openwrt-24.10 only;
+          # master (apk-based) fails config validation.
+          # Re-add an option only after validating it with dry_run=true first.
       targets:
         description: 'Targets, comma separated (e.g. x86_64,armsr_armv8) or "all"'
         type: string
