@@ -39,6 +39,8 @@ nikki
 luci-app-nikki
 luci-i18n-nikki-zh-cn
 mihomo-meta
+dnsmasq-full
+default-settings-chn
 "
 case "${BRANCH}" in
 	openwrt-24.10)
@@ -70,6 +72,12 @@ elif [ "${USTREAM_N}" -eq 1 ]; then
 fi
 
 # ---- 不应出现的组合 ----
+# dnsmasq 与 dnsmasq-full 互斥（安装阶段文件冲突，约编译 50 分钟后才炸，这里提前拦）
+if grep -qx 'CONFIG_PACKAGE_dnsmasq=y' .config; then
+	echo "::error::${ID}: dnsmasq 与 dnsmasq-full 互斥，必须在配置片段中显式写"
+	echo "           '# CONFIG_PACKAGE_dnsmasq is not set'"
+	fail=1
+fi
 if grep -qx 'CONFIG_TARGET_MULTI_PROFILE=y' .config; then
 	echo "::warning::${ID}: 启用了 CONFIG_TARGET_MULTI_PROFILE，编译会产出多个设备"
 fi
