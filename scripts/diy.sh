@@ -18,13 +18,34 @@ fi
 
 cd "${SRC_DIR}"
 
-# ---------------------------------------------------------------- 1. nikki 源
+# ---------------------------------------------------------------- 1. 插件源
 NIKKI_FEED="src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main"
 if ! grep -q 'nikkinikki-org/OpenWrt-nikki' feeds.conf.default; then
 	echo "${NIKKI_FEED}" >> feeds.conf.default
 	echo "已追加 nikki 源"
 else
 	echo "nikki 源已存在，跳过"
+fi
+
+# PassWall2 应用本体（含 luci-app-passwall2 与中文语言包）
+PW2_FEED="src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git;main"
+if ! grep -q 'Openwrt-Passwall/openwrt-passwall2' feeds.conf.default; then
+	echo "${PW2_FEED}" >> feeds.conf.default
+	echo "已追加 passwall2 源"
+else
+	echo "passwall2 源已存在，跳过"
+fi
+
+# PassWall2 的核心二进制依赖（xray-core / sing-box / chinadns-ng / tcping /
+# geoview / shadowsocks-rust / shadowsocksr-libev / simple-obfs / v2ray-plugin
+# / v2ray-geodata 等）。注意：+lyaml 与 +dkjson 两个 Lua 库任何 feed 都没有，
+# 由本仓库 package/lyaml 与 package/dkjson 内置补齐
+PW_PKG_FEED="src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main"
+if ! grep -q 'Openwrt-Passwall/openwrt-passwall-packages' feeds.conf.default; then
+	echo "${PW_PKG_FEED}" >> feeds.conf.default
+	echo "已追加 passwall_packages 源"
+else
+	echo "passwall_packages 源已存在，跳过"
 fi
 
 # ---------------------------------------------------------------- 2. 自定义包

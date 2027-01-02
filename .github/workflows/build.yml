@@ -3,7 +3,8 @@ name: Build ImmortalWrt
 # ============================================================================
 #  ImmortalWrt firmware builder (upstream: immortalwrt/immortalwrt)
 #  Targets: x86_64 / x86_32 / armsr_armv8 / armsr_armv7
-#  Built in: nikki (mihomo), Turbo ACC (BBR / flow offload / FullCone NAT),
+#  Built in: nikki (mihomo), PassWall2 (xray + sing-box),
+#            Turbo ACC (BBR / flow offload / FullCone NAT),
 #            China opkg mirror helper
 #
 #  Manual dispatch only - nothing is built automatically.
@@ -238,6 +239,7 @@ jobs:
             echo "| Item | Notes |"
             echo "| --- | --- |"
             echo "| nikki (mihomo-meta) | Transparent proxy, LuCI menu \`Services -> Nikki\` |"
+            echo "| PassWall2 (xray + sing-box) | Transparent proxy, LuCI menu \`Services -> PassWall2\` |"
             echo "| Turbo ACC | \`Network -> Turbo ACC\`: BBR / software flow offload / HW NAT / FullCone NAT |"
             echo "| China opkg mirror | Auto-picks the fastest mirror (USTC / NJU / ZJU) on first boot; \`opkg-mirror\` to switch manually |"
             echo "| LuCI | Chinese UI by default, Argon theme, ttyd, UPnP, DDNS |"

@@ -41,6 +41,19 @@ luci-i18n-nikki-zh-cn
 mihomo-meta
 dnsmasq-full
 default-settings-chn
+luci-app-passwall2
+luci-i18n-passwall2-zh-cn
+xray-core
+sing-box
+chinadns-ng
+tcping
+geoview
+v2ray-geoip
+v2ray-geosite
+haproxy
+dkjson
+lyaml
+libyaml
 "
 case "${BRANCH}" in
 	openwrt-24.10)
@@ -87,6 +100,7 @@ grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|ARCH_PACKAGES|PROFILE)=' .config || tru
 echo "已选中软件包数量：$(grep -c '^CONFIG_PACKAGE_.*=y$' .config || true)"
 echo "--------- 已选中的自定义包 ---------"
 grep -E '^CONFIG_PACKAGE_(luci-app-turboacc|nikki|luci-app-nikki|mihomo|luci-i18n-nikki)' .config || true
+grep -E '^CONFIG_PACKAGE_(luci-app-passwall2|xray-core|sing-box|chinadns-ng|lyaml|dkjson)' .config || true
 
 if [ "${fail}" -ne 0 ]; then
 	echo "::error::${ID}: 配置校验失败，请检查 configs/ 下的配置片段与 feeds 是否完整"

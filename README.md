@@ -195,6 +195,21 @@ src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main
 
 `configs/<branch>/common.config` selects `nikki`, `luci-app-nikki`, `luci-i18n-nikki-zh-cn` and `mihomo-meta`. After flashing, open *Services -> Nikki* and import your subscription. nikki needs OpenWrt >= 24.10, kernel >= 5.13 and firewall4 - all our targets qualify.
 
+### 5. PassWall2 built in
+
+`scripts/diy.sh` appends two more feeds before `feeds update`:
+
+```
+src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git;main
+src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main
+```
+
+`configs/<branch>/common.config` selects `luci-app-passwall2` (with Xray + Sing-Box cores, ChinaDNS-NG, geo data and HAProxy). After flashing, open *Services -> PassWall2*.
+
+> **Note:** upstream feeds do not ship the Lua libraries `lyaml` and `dkjson`, which `luci-app-passwall2` hard-depends on - this repo vendors both under `package/lyaml` and `package/dkjson`, so they are always built into the image.
+
+nikki and PassWall2 can coexist in the same image; enable only one transparent-proxy service at a time to avoid routing conflicts.
+
 ---
 
 ## Customizing

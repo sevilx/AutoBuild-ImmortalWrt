@@ -195,6 +195,21 @@ src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main
 
 `configs/<分支>/common.config` 默认选中 `nikki`、`luci-app-nikki`、`luci-i18n-nikki-zh-cn`、`mihomo-meta`。烧好后进 `服务 → Nikki` 导入订阅即可；nikki 需要 OpenWrt ≥ 24.10、内核 ≥ 5.13、firewall4，本项目的目标全部满足。
 
+### 5. 内置 PassWall2
+
+`scripts/diy.sh` 在 `feeds update` 之前追加两个源：
+
+```
+src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git;main
+src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main
+```
+
+`configs/<分支>/common.config` 选中 `luci-app-passwall2`（Xray + Sing-Box 双核心、ChinaDNS-NG、地理数据、HAProxy）。烧好后进 `服务 → PassWall2` 配置。
+
+> **注意：** 上游任何 feed 都没有收录 `luci-app-passwall2` 硬依赖的两个 Lua 库 `lyaml` 和 `dkjson`——本仓库已在 `package/lyaml`、`package/dkjson` 内置这两个包，保证固件自带。
+
+nikki 与 PassWall2 可以共存于同一固件，但透明代理请同一时间只启用一个，避免路由冲突。
+
 ---
 
 ## 自定义
